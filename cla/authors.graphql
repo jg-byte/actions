@@ -1,0 +1,20 @@
+query($owner: String!, $repo: String!, $pr: Int!, $endCursor: String) {
+  repository(owner: $owner, name: $repo) {
+    owner { id }
+    pullRequest(number: $pr) {
+      headRefOid
+      author { __typename login ... on Node { id } }
+      commits(first: 50, after: $endCursor) {
+        pageInfo { hasNextPage endCursor }
+        nodes {
+          commit {
+            authors(first: 100) {
+              totalCount
+              nodes { user { id login } }
+            }
+          }
+        }
+      }
+    }
+  }
+}

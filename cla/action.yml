@@ -1,0 +1,19 @@
+name: Contributor agreement
+description: Check prior acceptance and prompt first-time contributors on a pull request.
+inputs:
+  agreement:
+    description: Path to the versioned agreement on the default branch
+    required: true
+  pull-request:
+    description: Number of the pull request to check
+    required: true
+runs:
+  using: composite
+  steps:
+    - name: Check contributor agreement acceptance
+      shell: bash
+      env:
+        GH_TOKEN: ${{ github.token }}
+        PR_NUMBER: ${{ inputs.pull-request }}
+        AGREEMENT_PATH: ${{ inputs.agreement }}
+      run: python3 -I "$GITHUB_ACTION_PATH/cla.py"

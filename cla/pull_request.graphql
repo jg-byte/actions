@@ -1,0 +1,13 @@
+query($owner: String!, $repo: String!, $pr: Int!, $path: String!) {
+  repository(owner: $owner, name: $repo) {
+    pullRequest(number: $pr) { state headRefOid }
+    defaultBranchRef {
+      target {
+        ... on Commit {
+          oid
+          file(path: $path) { object { ... on Blob { text } } }
+        }
+      }
+    }
+  }
+}
