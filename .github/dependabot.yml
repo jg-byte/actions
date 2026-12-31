@@ -2,9 +2,14 @@ version: 2
 
 updates:
   - package-ecosystem: github-actions
-    directories: [/, /cargo-cache, /nix-archive]
+    directories: [/, /cargo-cache, /kani, /nix-archive]
     schedule:
       interval: weekly
     groups:
       actions:
         patterns: ["*"]
+
+  - package-ecosystem: docker
+    directory: /kani
+    schedule:
+      interval: weekly

@@ -21,12 +21,15 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Test contributor agreement checks
-        run: python3 -B -m unittest discover -s cla
+      - name: Test the report parsers and contributor agreement checks
+        run: |
+          python3 -B -m unittest discover -s cla
+          python3 -B -m unittest discover -s kani
+          python3 -B cargo-test/test_report.py
       - uses: ./actionlint
       - name: Check shell scripts and error handling
         run: |
-          shellcheck rootless-podman/*.sh nix-archive/*.sh tests/*.sh
+          shellcheck kani/*.sh rootless-podman/*.sh nix-archive/*.sh tests/*.sh
           bash tests/check-errors.sh
       - uses: ./setup-pnpm
       - name: Check the installed pnpm binary
@@ -38,7 +41,9 @@ jobs:
           printf '%s\n' '[licenses]' 'allow = ["GPL-3.0-only"]' > deny.toml
           cargo generate-lockfile
       - uses: ./cargo-cache
-      - run: cargo check --locked
+      - uses: ./cargo-test
+      - name: Check the Cargo test summary
+        run: '"$CARGO_TEST_REPORT" cargo test --locked'
       - uses: ./cargo-deny
 
   nix:
@@ -64,10 +69,33 @@ jobs:
           ARCHIVE: ${{ steps.package.outputs.archive }}
         run: test "$(cat "$ARCHIVE")" = "$(uname -m)-linux"
 
+  kani:
+    name: Check the Kani verifier
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Select verification changes
+        id: scope
+        run: |
+          if ! git diff --quiet HEAD^ HEAD -- kani rootless-podman tests/kani .github/workflows/ci.yml; then
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Prepare a proof with a reachable cover goal
+        if: steps.scope.outputs.run == 'true'
+        run: |
+          cp -R tests/kani/. .
+          cargo generate-lockfile
+      - uses: ./kani
+        if: steps.scope.outputs.run == 'true'
+
   test:
     name: Test shared actions
     if: always()
-    needs: [tools, nix]
+    needs: [tools, nix, kani]
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
@@ -75,4 +103,5 @@ jobs:
         env:
           TOOLS: ${{ needs.tools.result }}
           NIX: ${{ needs.nix.result }}
-        run: test "$TOOLS" = success && test "$NIX" = success
+          KANI: ${{ needs.kani.result }}
+        run: test "$TOOLS" = success && test "$NIX" = success && test "$KANI" = success
