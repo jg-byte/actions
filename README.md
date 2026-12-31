@@ -51,22 +51,19 @@ jobs:
           pull-request: ${{ github.event.number || github.event.issue.number }}
 ```
 
-The action checks the PR author, commit authors and co-authors. It exempts
-the repository owner and Dependabot on its own updates. When a contributor
-has yet to accept, the action posts one prompt per PR and version with a
-link to the exact agreement revision. The **Contributor agreement** commit
-status identifies outstanding authors.
+The **Contributor agreement** status lists PR authors, commit authors and
+co-authors who still need to accept. The repository owner and Dependabot
+on its own updates are exempt. A single prompt per PR and version links
+to the exact agreement revision.
 
-Only a new, unedited comment from the contributor's GitHub account counts.
-The action checks the current discussion first, then searches pull requests
-in the same repository and verifies the original comments by account ID.
-Previous comments must remain available and searchable. A missing or edited
-comment requires fresh acceptance. Changes in earlier discussions take
-effect the next time the current PR is checked.
+Each contributor accepts once per repository and version. The check
+matches unedited comments by GitHub account ID. Earlier comments must
+remain searchable. Editing or deleting the original comment requires
+fresh acceptance on the next check.
 
 ## Rust projects
 
-After checking out the repository, use the actions individually or together.
+Run the Cargo steps after checkout.
 
 ```yaml
 - uses: jg-byte/actions/cargo-cache@<commit-sha>
