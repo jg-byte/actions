@@ -1,0 +1,8 @@
+name: Require rootless Podman
+description: Check the runner user and Podman engine before running containers.
+runs:
+  using: composite
+  steps:
+    - name: Check the user and Podman
+      shell: bash
+      run: bash "$GITHUB_ACTION_PATH/check.sh"

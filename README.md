@@ -1,14 +1,17 @@
 # GitHub Actions
 
-Shared checks and build tools for GitHub-hosted Ubuntu x86-64 runners.
+Shared checks and build tools for GitHub-hosted Ubuntu runners.
 Pin each action to a full commit SHA.
 
 | Action | Purpose |
 | --- | --- |
+| [actionlint](actionlint) | Lint GitHub Actions workflows on x86-64. |
 | [cla](cla) | Check contributor agreement acceptance on pull requests. |
 | [cargo-cache](cargo-cache) | Reuse Cargo downloads and build artifacts by job, platform and compiler. |
-| [cargo-deny](cargo-deny) | Check dependencies against the repository's cargo-deny policy. |
-| [setup-pnpm](setup-pnpm) | Install pnpm on the runner's path for subsequent steps. |
+| [cargo-deny](cargo-deny) | Check dependencies against the repository's cargo-deny policy on x86-64. |
+| [nix-archive](nix-archive) | Check a Nix release archive on x86-64 or ARM64 and return its store path. |
+| [rootless-podman](rootless-podman) | Require a non-root runner user and a rootless Podman engine. |
+| [setup-pnpm](setup-pnpm) | Install pnpm on the runner's path on x86-64. |
 
 ## Contributor agreement
 
@@ -79,7 +82,7 @@ against SHA-256 checksums before extraction.
 ## Development
 
 Run `python3 -B -m unittest discover -s cla` and `actionlint` from the repository
-root. CI also exercises the three build actions on a temporary Rust package.
+root. CI checks a temporary Rust package and a [test flake](tests/flake.nix).
 
 ## License
 
