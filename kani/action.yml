@@ -1,0 +1,53 @@
+name: Verify Rust with Kani
+description: Run the project's Kani harnesses and check every cover goal in rootless Podman.
+inputs:
+  jobs:
+    description: Maximum concurrent solver jobs
+    default: '1'
+  timeout:
+    description: Timeout per harness
+    default: 10m
+runs:
+  using: composite
+  steps:
+    - name: Check rootless Podman and identify the verifier
+      id: verifier
+      shell: bash
+      run: |
+        bash "$GITHUB_ACTION_PATH/../rootless-podman/check.sh"
+        digest=$(sha256sum < "$GITHUB_ACTION_PATH/Dockerfile" | cut -d' ' -f1)
+        echo "key=kani-$RUNNER_ARCH-$digest" >> "$GITHUB_OUTPUT"
+    - name: Restore the verifier image
+      id: cache
+      uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: ${{ runner.temp }}/kani.tar
+        key: ${{ steps.verifier.outputs.key }}
+    - name: Prepare the verifier
+      shell: bash
+      env:
+        CACHE_HIT: ${{ steps.cache.outputs.cache-hit }}
+        DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+      run: |
+        if [[ "$CACHE_HIT" == true ]]; then
+          podman load --input "$RUNNER_TEMP/kani.tar"
+        else
+          podman build --layers=false --tag localhost/kani:ci "$GITHUB_ACTION_PATH"
+          if [[ "$GITHUB_REF" == "refs/heads/$DEFAULT_BRANCH" ]]; then
+            podman save --output "$RUNNER_TEMP/kani.tar" localhost/kani:ci
+          fi
+        fi
+    - name: Run proofs and verify cover goals
+      shell: bash
+      env:
+        CONTAINER_ENGINE: podman
+        KANI_IMAGE: localhost/kani:ci
+        KANI_JOBS: ${{ inputs.jobs }}
+        HARNESS_TIMEOUT: ${{ inputs.timeout }}
+      run: bash "$GITHUB_ACTION_PATH/run.sh" -Z unstable-options --harness-timeout "$HARNESS_TIMEOUT"
+    - name: Save the verified image
+      if: github.ref == format('refs/heads/{0}', github.event.repository.default_branch) && steps.cache.outputs.cache-hit != 'true'
+      uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: ${{ runner.temp }}/kani.tar
+        key: ${{ steps.verifier.outputs.key }}
