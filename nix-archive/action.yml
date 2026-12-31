@@ -1,0 +1,33 @@
+name: Check a Nix release archive
+description: Run flake checks in rootless Podman and locate the checked archive.
+outputs:
+  archive:
+    description: Absolute path to the checked archive on the runner
+    value: ${{ steps.build.outputs.archive }}
+runs:
+  using: composite
+  steps:
+    - name: Check rootless Podman and identify the Nix runner
+      id: runner
+      shell: bash
+      run: |
+        bash "$GITHUB_ACTION_PATH/../rootless-podman/check.sh"
+        digest=$(sha256sum < "$GITHUB_ACTION_PATH/nix.sh" | cut -d' ' -f1)
+        echo "prefix=nix-user-$RUNNER_ARCH-$digest-" >> "$GITHUB_OUTPUT"
+    - name: Restore the Nix store
+      id: store
+      uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: ${{ runner.temp }}/nix
+        key: ${{ steps.runner.outputs.prefix }}${{ hashFiles('flake.lock', 'Cargo.lock', 'rust-toolchain.toml') }}
+        restore-keys: ${{ steps.runner.outputs.prefix }}
+    - name: Check the flake and locate the archive
+      id: build
+      shell: bash
+      run: bash "$GITHUB_ACTION_PATH/check-archive.sh"
+    - name: Save the Nix store
+      if: github.ref == format('refs/heads/{0}', github.event.repository.default_branch) && steps.store.outputs.cache-hit != 'true'
+      uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: ${{ runner.temp }}/nix
+        key: ${{ steps.store.outputs.cache-primary-key }}
