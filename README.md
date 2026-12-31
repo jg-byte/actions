@@ -9,6 +9,8 @@ Pin each action to a full commit SHA.
 | [cla](cla) | Check contributor agreement acceptance on pull requests. |
 | [cargo-cache](cargo-cache) | Reuse Cargo downloads and build artifacts by job, platform and compiler. |
 | [cargo-deny](cargo-deny) | Check dependencies against the repository's cargo-deny policy on x86-64. |
+| [cargo-test](cargo-test) | Report Cargo test failures, skipped tests and rerun commands. |
+| [kani](kani) | Verify Rust harnesses and require a witness for every cover goal. |
 | [nix-archive](nix-archive) | Check a Nix release archive on x86-64 or ARM64 and return its store path. |
 | [rootless-podman](rootless-podman) | Require a non-root runner user and a rootless Podman engine. |
 | [setup-pnpm](setup-pnpm) | Install pnpm on the runner's path on x86-64. |
@@ -69,7 +71,8 @@ Run the Cargo steps after checkout.
 - uses: jg-byte/actions/cargo-cache@<commit-sha>
   with:
     target: target
-- run: cargo test --locked
+- uses: jg-byte/actions/cargo-test@<commit-sha>
+- run: '"$CARGO_TEST_REPORT" cargo test --locked'
 - uses: jg-byte/actions/cargo-deny@<commit-sha>
 - uses: jg-byte/actions/setup-pnpm@<commit-sha>
 - run: pnpm --version
@@ -81,8 +84,16 @@ against SHA-256 checksums before extraction.
 
 ## Development
 
-Run `python3 -B -m unittest discover -s cla` and `actionlint` from the repository
-root. CI checks a temporary Rust package and a [test flake](tests/flake.nix).
+```sh
+python3 -B -m unittest discover -s cla
+python3 -B -m unittest discover -s kani
+python3 -B cargo-test/test_report.py
+bash tests/check-errors.sh
+actionlint
+```
+
+CI exercises the actions with a temporary Rust package, a
+[proof harness](tests/kani) and a [test flake](tests/flake.nix).
 
 ## License
 

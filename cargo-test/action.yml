@@ -1,0 +1,8 @@
+name: Set up Cargo test reporting
+description: Supply the test reporter for subsequent Cargo test commands in this job.
+runs:
+  using: composite
+  steps:
+    - name: Enable job summaries and failure annotations
+      shell: bash
+      run: echo "CARGO_TEST_REPORT=$GITHUB_ACTION_PATH/report.py" >> "$GITHUB_ENV"
